@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Engineer — Daily Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080909;
+  --s1: #0f1010;
+  --s2: #161818;
+  --s3: #1e2020;
+  --border: rgba(255,255,255,0.06);
+  --border2: rgba(255,255,255,0.12);
+  --t1: #e2e8e4;
+  --t2: #7a8880;
+  --t3: #3a4440;
+  --lime: #b8f060;
+  --lime2: #90d040;
+  --lime-dim: rgba(184,240,96,0.08);
+  --cyan: #60d8f0;
+  --amber: #f0c060;
+  --rose: #f06080;
+  --purple: #9060f0;
+  --teal: #40d0b0;
+  --r: 8px;
+  --rl: 14px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Syne', sans-serif;
+  background: var(--bg);
+  color: var(--t1);
+  min-height: 100vh;
+}
+
+/* ── SIDEBAR ── */
+.layout { display: flex; min-height: 100vh; }
+
+.sidebar {
+  width: 260px;
+  flex-shrink: 0;
+  background: var(--s1);
+  border-right: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0; left: 0; bottom: 0;
+  overflow-y: auto;
+  z-index: 50;
+}
+
+.sidebar-logo {
+  padding: 28px 20px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.logo-text {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  color: var(--t1);
+}
+.logo-text span { color: var(--lime); }
+.logo-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--t3);
+  margin-top: 4px;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+}
+
+/* Overall ring progress */
+.sidebar-overall {
+  padding: 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.ring-wrap { position: relative; width: 64px; height: 64px; flex-shrink: 0; }
+.ring-wrap svg { width: 64px; height: 64px; transform: rotate(-90deg); }
+.ring-track { fill: none; stroke: var(--s3); stroke-width: 5; }
+.ring-fill { fill: none; stroke: var(--lime); stroke-width: 5; stroke-linecap: round; transition: stroke-dashoffset 0.8s cubic-bezier(.4,0,.2,1); }
+.ring-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.ring-pct { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 500; color: var(--lime); line-height: 1; }
+.ring-done-txt { font-family: 'JetBrains Mono', monospace; font-size: 8px; color: var(--t3); margin-top: 2px; }
+.overall-text { }
+.overall-label { font-size: 12px; font-weight: 600; color: var(--t2); text-transform: uppercase; letter-spacing: 1px; }
+.overall-counts { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--t3); margin-top: 4px; }
+.overall-streak { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--amber); margin-top: 3px; }
+
+/* Phase nav */
+.sidebar-nav { padding: 12px 0; flex: 1; }
+.nav-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  color: var(--t3);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  padding: 8px 20px 4px;
+}
+.nav-phase {
+  padding: 0;
+  margin: 1px 10px;
+  border-radius: var(--r);
+  overflow: hidden;
+}
+.nav-phase-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  border-radius: var(--r);
+  transition: background 0.15s;
+  text-align: left;
+}
+.nav-phase-btn:hover, .nav-phase-btn.active { background: var(--s2); }
+.nav-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.nav-phase-title { font-size: 12px; font-weight: 500; color: var(--t2); flex: 1; }
+.nav-phase-btn.active .nav-phase-title { color: var(--t1); }
+.nav-phase-pct { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--t3); }
+.nav-phase-bar { height: 2px; background: var(--s3); margin: 0 10px 6px; border-radius: 1px; overflow: hidden; }
+.nav-phase-bar-fill { height: 100%; border-radius: 1px; transition: width 0.4s; }
+
+.sidebar-footer {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+}
+.reset-btn {
+  width: 100%;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--t3);
+  background: none;
+  border: 1px solid var(--border);
+  padding: 7px;
+  border-radius: var(--r);
+  cursor: pointer;
+  transition: all 0.15s;
+  text-align: center;
+}
+.reset-btn:hover { border-color: var(--rose); color: var(--rose); }
+
+/* ── MAIN ── */
+.main {
+  margin-left: 260px;
+  flex: 1;
+  padding: 0 0 80px;
+}
+
+/* Phase section */
+.phase-section { padding: 48px 40px 0; }
+.phase-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.phase-tag {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  border: 1px solid;
+}
+.phase-title-big {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  margin: 10px 0 4px;
+}
+.phase-meta-row {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--t3);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.phase-progress-bar {
+  height: 3px;
+  background: var(--s3);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-bottom: 32px;
+}
+.phase-progress-fill {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.5s cubic-bezier(.4,0,.2,1);
+}
+
+/* Week cards */
+.week-card {
+  background: var(--s1);
+  border: 1px solid var(--border);
+  border-radius: var(--rl);
+  margin-bottom: 16px;
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.week-card:hover { border-color: var(--border2); }
+
+.week-header {
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+}
+.week-left { display: flex; align-items: center; gap: 12px; }
+.week-num {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--t3);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  width: 44px;
+}
+.week-title-text { font-size: 14px; font-weight: 600; }
+.week-right { display: flex; align-items: center; gap: 14px; }
+.week-mini-bar { width: 70px; height: 3px; background: var(--s3); border-radius: 2px; overflow: hidden; }
+.week-mini-fill { height: 100%; border-radius: 2px; transition: width 0.3s; }
+.week-pct-txt {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--t3);
+  min-width: 30px;
+  text-align: right;
+}
+.week-chev { font-size: 9px; color: var(--t3); transition: transform 0.2s; }
+.week-chev.open { transform: rotate(180deg); }
+
+.week-body { display: none; border-top: 1px solid var(--border); }
+.week-body.open { display: block; }
+
+/* Day rows */
+.day-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  padding: 12px 20px 12px 20px;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.1s;
+  position: relative;
+}
+.day-row:last-child { border-bottom: none; }
+.day-row:hover { background: rgba(255,255,255,0.02); }
+.day-row.done { }
+.day-row.done .task-text { color: var(--t3); text-decoration: line-through; text-decoration-color: var(--t3); }
+.day-row.done .day-label { color: var(--t3); }
+
+.day-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--t2);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  width: 36px;
+  flex-shrink: 0;
+  padding-top: 2px;
+}
+
+.checkbox {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1.5px solid var(--border2);
+  flex-shrink: 0;
+  margin: 1px 14px 0 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+  background: transparent;
+  position: relative;
+}
+.day-row.done .checkbox {
+  background: var(--lime);
+  border-color: var(--lime);
+}
+.checkmark {
+  width: 10px;
+  height: 6px;
+  border-left: 2px solid #080909;
+  border-bottom: 2px solid #080909;
+  transform: rotate(-45deg) translate(1px, -1px);
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+.day-row.done .checkmark { opacity: 1; }
+
+.task-content { flex: 1; }
+.task-text { font-size: 13.5px; line-height: 1.5; color: var(--t1); }
+.task-badges { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+.time-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--s3);
+  color: var(--t3);
+}
+.mini-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(184,240,96,0.1);
+  color: var(--lime2);
+  border: 1px solid rgba(184,240,96,0.2);
+}
+
+/* Divider between phases */
+.phase-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 48px 40px 0;
+}
+
+/* Completion banner */
+.done-banner {
+  display: none;
+  margin: 0 0 24px;
+  padding: 14px 18px;
+  border-radius: var(--r);
+  background: rgba(184,240,96,0.07);
+  border: 1px solid rgba(184,240,96,0.2);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  color: var(--lime);
+  align-items: center;
+  gap: 10px;
+}
+.done-banner.show { display: flex; }
+
+/* Heat calendar */
+.heat-section {
+  padding: 48px 40px 0;
+}
+.heat-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--t2);
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 16px;
+  font-family: 'JetBrains Mono', monospace;
+}
+.heat-grid {
+  display: flex;
+  gap: 3px;
+  flex-wrap: wrap;
+}
+.heat-cell {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--s3);
+  transition: background 0.2s;
+  cursor: default;
+  position: relative;
+}
+.heat-cell[data-done="true"] { background: var(--lime2); }
+.heat-week-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  color: var(--t3);
+  text-align: center;
+  margin-top: 4px;
+  letter-spacing: 0.5px;
+}
+.heat-col { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--s3); border-radius: 2px; }
+
+/* Responsive */
+@media (max-width: 768px) {
+  .sidebar { width: 100%; height: auto; position: relative; }
+  .layout { flex-direction: column; }
+  .main { margin-left: 0; }
+  .phase-section { padding: 32px 20px 0; }
+  .heat-section { padding: 32px 20px 0; }
+  .phase-divider { margin: 32px 20px 0; }
+}
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-text">AI<span>Engineer</span></div>
+      <div class="logo-sub">18 weeks · 126 tasks</div>
+    </div>
+
+    <div class="sidebar-overall">
+      <div class="ring-wrap">
+        <svg viewBox="0 0 64 64">
+          <circle class="ring-track" cx="32" cy="32" r="27"/>
+          <circle class="ring-fill" id="ring-fill" cx="32" cy="32" r="27"
+            stroke-dasharray="169.6" stroke-dashoffset="169.6"/>
+        </svg>
+        <div class="ring-label">
+          <div class="ring-pct" id="ring-pct">0%</div>
+          <div class="ring-done-txt">done</div>
+        </div>
+      </div>
+      <div class="overall-text">
+        <div class="overall-label">Progress</div>
+        <div class="overall-counts" id="overall-counts">0 / 126 tasks</div>
+        <div class="overall-streak" id="streak-txt">🔥 0 day streak</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-label">Phases</div>
+      <div id="phase-nav"></div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="reset-btn" onclick="resetAll()">↺ Reset all progress</button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main" id="main-content"></main>
+
+</div>
+
+<script>
+const PHASE_COLORS = {
+    1: { color: '#b8f060', bg: 'rgba(184,240,96,0.08)', border: 'rgba(184,240,96,0.2)', label: 'Phase 1' },
+  2: { color: '#60d8f0', bg: 'rgba(96,216,240,0.08)', border: 'rgba(96,216,240,0.2)', label: 'Phase 2' },
+  3: { color: '#9060f0', bg: 'rgba(144,96,240,0.08)', border: 'rgba(144,96,240,0.2)', label: 'Phase 3' },
+  4: { color: '#f0c060', bg: 'rgba(240,192,96,0.08)', border: 'rgba(240,192,96,0.2)', label: 'Phase 4 ⭐' },
+  5: { color: '#f06080', bg: 'rgba(240,96,128,0.08)', border: 'rgba(240,96,128,0.2)', label: 'Phase 5' },
+  6: { color: '#40d0b0', bg: 'rgba(64,208,176,0.08)', border: 'rgba(64,208,176,0.2)', label: 'Phase 6 🚀' },
+};
+
+const DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+
+const phases = [
+{ id:1, title:'Python Foundation', weeks:[
+  { id:'w1', title:'Python Basics', tasks:[
+    {id:'w1d1',day:'Mon',time:'2 hrs',text:'Variables, data types, operators — code 20+ small examples'},
+    {id:'w1d2',day:'Tue',time:'2 hrs',text:'Conditionals, loops (for/while), list comprehensions'},
+    {id:'w1d3',day:'Wed',time:'2 hrs',text:'Functions, scope, *args, **kwargs, lambda'},
+    {id:'w1d4',day:'Thu',time:'2 hrs',text:'Lists, tuples, dictionaries, sets — all methods + slicing'},
+    {id:'w1d5',day:'Fri',time:'2 hrs',text:'String manipulation, f-strings, regex basics'},
+    {id:'w1d6',day:'Sat',time:'5 hrs',text:'File I/O, error handling with try/except, context managers'},
+    {id:'w1d7',day:'Sun',time:'6 hrs',text:'OOP: classes, objects, inheritance, dunder methods. Mini project: build a simple bank account class',mini:true},
+  ]},
+  { id:'w2', title:'NumPy', tasks:[
+    {id:'w2d1',day:'Mon',time:'2 hrs',text:'Arrays, array creation, dtypes, shape, reshape'},
+    {id:'w2d2',day:'Tue',time:'2 hrs',text:'Indexing, slicing, boolean masking, fancy indexing'},
+    {id:'w2d3',day:'Wed',time:'2 hrs',text:'Broadcasting rules — understand with visual examples'},
+    {id:'w2d4',day:'Thu',time:'2 hrs',text:'Matrix operations: dot product, transpose, inverse'},
+    {id:'w2d5',day:'Fri',time:'2 hrs',text:'Statistical functions: mean, std, var, percentile, corrcoef'},
+    {id:'w2d6',day:'Sat',time:'5 hrs',text:'freeCodeCamp NumPy crash course — code along entirely'},
+    {id:'w2d7',day:'Sun',time:'6 hrs',text:'Mini project: implement linear regression from scratch using only NumPy',mini:true},
+  ]},
+  { id:'w3', title:'Pandas', tasks:[
+    {id:'w3d1',day:'Mon',time:'2 hrs',text:'Series and DataFrames — creation, attributes, basic methods'},
+    {id:'w3d2',day:'Tue',time:'2 hrs',text:'Reading CSV, JSON, Excel. loc vs iloc. Filtering rows'},
+    {id:'w3d3',day:'Wed',time:'2 hrs',text:'Sorting, groupby, aggregations (sum, mean, count, nunique)'},
+    {id:'w3d4',day:'Thu',time:'2 hrs',text:'Handling missing values: isnull, dropna, fillna, interpolate'},
+    {id:'w3d5',day:'Fri',time:'2 hrs',text:'Merging and joining DataFrames: merge, concat, join'},
+    {id:'w3d6',day:'Sat',time:'5 hrs',text:'Kaggle Pandas course — complete all 6 interactive lessons'},
+    {id:'w3d7',day:'Sun',time:'6 hrs',text:'Mini project: clean and analyse a messy real-world dataset (e.g. Netflix titles or COVID data)',mini:true},
+  ]},
+  { id:'w4', title:'Matplotlib & Visualization', tasks:[
+    {id:'w4d1',day:'Mon',time:'2 hrs',text:'Line, bar, scatter, histogram — build one of each from scratch'},
+    {id:'w4d2',day:'Tue',time:'2 hrs',text:'Subplots, figure size, titles, labels, legends, grid'},
+    {id:'w4d3',day:'Wed',time:'2 hrs',text:'Seaborn: heatmaps, pairplots, boxplots, violin plots'},
+    {id:'w4d4',day:'Thu',time:'2 hrs',text:'Visualising distributions: KDE, ECDF, QQ plots'},
+    {id:'w4d5',day:'Fri',time:'2 hrs',text:'Corey Schafer Matplotlib playlist — watch + code along'},
+    {id:'w4d6',day:'Sat',time:'5 hrs',text:'freeCodeCamp: Data Analysis with Python — NumPy + Pandas + Matplotlib full course'},
+    {id:'w4d7',day:'Sun',time:'6 hrs',text:'Mini project: full EDA on a Kaggle dataset with 10+ charts',mini:true},
+  ]},
+]},
+{ id:2, title:'Machine Learning Basics', weeks:[
+  { id:'w5', title:'Core ML + Supervised Learning', tasks:[
+    {id:'w5d1',day:'Mon',time:'2 hrs',text:'Watch StatQuest: bias-variance, overfitting, train-val-test split'},
+    {id:'w5d2',day:'Tue',time:'2 hrs',text:'Watch StatQuest: linear regression + logistic regression'},
+    {id:'w5d3',day:'Wed',time:'2 hrs',text:'Code: implement linear & logistic regression with scikit-learn'},
+    {id:'w5d4',day:'Thu',time:'2 hrs',text:'Watch StatQuest: decision trees + random forests'},
+    {id:'w5d5',day:'Fri',time:'2 hrs',text:'Code: build a random forest classifier on a Kaggle dataset'},
+    {id:'w5d6',day:'Sat',time:'5 hrs',text:'Watch: XGBoost + LightGBM videos. Code both on same dataset'},
+    {id:'w5d7',day:'Sun',time:'6 hrs',text:'Mini project: end-to-end ML pipeline — load → train → evaluate → save',mini:true},
+  ]},
+  { id:'w6', title:'Unsupervised Learning + Evaluation', tasks:[
+    {id:'w6d1',day:'Mon',time:'2 hrs',text:'Watch StatQuest: K-means + hierarchical clustering'},
+    {id:'w6d2',day:'Tue',time:'2 hrs',text:'Code: cluster a real dataset, visualise with matplotlib'},
+    {id:'w6d3',day:'Wed',time:'2 hrs',text:'Watch StatQuest: PCA clearly explained'},
+    {id:'w6d4',day:'Thu',time:'2 hrs',text:'Code: apply PCA for dimensionality reduction'},
+    {id:'w6d5',day:'Fri',time:'2 hrs',text:'Learn evaluation metrics: precision, recall, F1, ROC-AUC'},
+    {id:'w6d6',day:'Sat',time:'5 hrs',text:'Kaggle: complete the Titanic ML challenge end-to-end'},
+    {id:'w6d7',day:'Sun',time:'6 hrs',text:'Kaggle: attempt the House Prices regression challenge',mini:true},
+  ]},
+  { id:'w7', title:'Deep Learning Fundamentals', tasks:[
+    {id:'w7d1',day:'Mon',time:'2 hrs',text:'Watch 3Blue1Brown neural network series (all 4 videos)'},
+    {id:'w7d2',day:'Tue',time:'2 hrs',text:'Watch Andrej Karpathy: micrograd — backprop from scratch'},
+    {id:'w7d3',day:'Wed',time:'2 hrs',text:'Code: build a simple neural net in PyTorch from scratch'},
+    {id:'w7d4',day:'Thu',time:'2 hrs',text:'Learn CNNs — theory + code an image classifier in PyTorch'},
+    {id:'w7d5',day:'Fri',time:'2 hrs',text:'Learn RNNs and LSTMs — theory (revisit in NLP phase)'},
+    {id:'w7d6',day:'Sat',time:'5 hrs',text:'Daniel Bourke PyTorch course — work through first 4 chapters'},
+    {id:'w7d7',day:'Sun',time:'6 hrs',text:'Mini project: train a digit classifier on MNIST with PyTorch',mini:true},
+  ]},
+]},
+{ id:3, title:'NLP & Transformers', weeks:[
+  { id:'w8', title:'NLP Fundamentals', tasks:[
+    {id:'w8d1',day:'Mon',time:'2 hrs',text:'freeCodeCamp NLP course — tokenization, preprocessing, TF-IDF'},
+    {id:'w8d2',day:'Tue',time:'2 hrs',text:'Code: build a text classifier with TF-IDF + logistic regression'},
+    {id:'w8d3',day:'Wed',time:'2 hrs',text:'Learn word embeddings: Word2Vec, GloVe — theory + code'},
+    {id:'w8d4',day:'Thu',time:'2 hrs',text:'Code: sentiment analysis using embeddings'},
+    {id:'w8d5',day:'Fri',time:'2 hrs',text:'HuggingFace NLP course — Chapter 1 & 2'},
+    {id:'w8d6',day:'Sat',time:'5 hrs',text:'HuggingFace NLP course — Chapter 3 & 4 (fine-tuning)'},
+    {id:'w8d7',day:'Sun',time:'6 hrs',text:'Mini project: sentiment classifier using HuggingFace pipeline',mini:true},
+  ]},
+  { id:'w9', title:'Transformer Architecture', tasks:[
+    {id:'w9d1',day:'Mon',time:'2 hrs',text:"Read Jay Alammar's Illustrated Transformer (slowly, deeply)"},
+    {id:'w9d2',day:'Tue',time:'2 hrs',text:'Watch Umar Jamil: Attention is All You Need paper walkthrough'},
+    {id:'w9d3',day:'Wed',time:'2 hrs',text:"Watch Andrej Karpathy: Let's build GPT from scratch (Part 1)"},
+    {id:'w9d4',day:'Thu',time:'2 hrs',text:"Watch Andrej Karpathy: Let's build GPT from scratch (Part 2)"},
+    {id:'w9d5',day:'Fri',time:'2 hrs',text:'Learn BERT vs GPT — key differences and use cases'},
+    {id:'w9d6',day:'Sat',time:'5 hrs',text:'Learn LoRA and PEFT — theory + run a fine-tuning example'},
+    {id:'w9d7',day:'Sun',time:'6 hrs',text:'Mini project: fine-tune BERT for text classification on custom dataset',mini:true},
+  ]},
+  { id:'w10', title:'HuggingFace Ecosystem', tasks:[
+    {id:'w10d1',day:'Mon',time:'2 hrs',text:'HuggingFace: Pipelines, AutoModel, AutoTokenizer'},
+    {id:'w10d2',day:'Tue',time:'2 hrs',text:'HuggingFace: Datasets library — load, process, batch'},
+    {id:'w10d3',day:'Wed',time:'2 hrs',text:'HuggingFace: Trainer API — run full fine-tuning loop'},
+    {id:'w10d4',day:'Thu',time:'2 hrs',text:'Explore Model Hub — find, load, test 3 different models'},
+    {id:'w10d5',day:'Fri',time:'2 hrs',text:'Learn Inference API and Spaces (free HuggingFace hosting)'},
+    {id:'w10d6',day:'Sat',time:'5 hrs',text:'HuggingFace NLP course — remaining chapters'},
+    {id:'w10d7',day:'Sun',time:'6 hrs',text:'Mini project: deploy a text summariser to HuggingFace Spaces',mini:true},
+  ]},
+]},
+{ id:4, title:'LLM Applications', weeks:[
+  { id:'w11', title:'LLM APIs + Prompt Engineering', tasks:[
+    {id:'w11d1',day:'Mon',time:'2 hrs',text:'Set up OpenAI + Anthropic accounts. Call your first API in Python'},
+    {id:'w11d2',day:'Tue',time:'2 hrs',text:'AssemblyAI: OpenAI API crash course. Build a basic chatbot'},
+    {id:'w11d3',day:'Wed',time:'2 hrs',text:'DeepLearning.AI: ChatGPT Prompt Engineering course (full)'},
+    {id:'w11d4',day:'Thu',time:'2 hrs',text:'Practice: zero-shot, few-shot, CoT prompting with real examples'},
+    {id:'w11d5',day:'Fri',time:'2 hrs',text:'Learn function calling / structured outputs / JSON mode'},
+    {id:'w11d6',day:'Sat',time:'5 hrs',text:'DAIR.AI prompt engineering guide — read + code every example'},
+    {id:'w11d7',day:'Sun',time:'6 hrs',text:'Mini project: CLI tool using LLM with crafted prompts (summariser or code reviewer)',mini:true},
+  ]},
+  { id:'w12', title:'Embeddings & Vector Databases', tasks:[
+    {id:'w12d1',day:'Mon',time:'2 hrs',text:'AssemblyAI: vector databases explained video'},
+    {id:'w12d2',day:'Tue',time:'2 hrs',text:'Code: generate embeddings with OpenAI + compute cosine similarity'},
+    {id:'w12d3',day:'Wed',time:'2 hrs',text:'Set up ChromaDB locally. Index 50 documents and query them'},
+    {id:'w12d4',day:'Thu',time:'2 hrs',text:'Learn chunking strategies — fixed, recursive, semantic'},
+    {id:'w12d5',day:'Fri',time:'2 hrs',text:'James Briggs: Pinecone + embeddings playlist (2–3 videos)'},
+    {id:'w12d6',day:'Sat',time:'5 hrs',text:'Code: build a semantic search engine over a set of articles'},
+    {id:'w12d7',day:'Sun',time:'6 hrs',text:'Mini project: semantic movie/book recommender using embeddings',mini:true},
+  ]},
+  { id:'w13', title:'RAG Systems', tasks:[
+    {id:'w13d1',day:'Mon',time:'2 hrs',text:'freeCodeCamp: RAG from scratch video'},
+    {id:'w13d2',day:'Tue',time:'2 hrs',text:'DeepLearning.AI: LangChain Chat with Your Data (full course)'},
+    {id:'w13d3',day:'Wed',time:'2 hrs',text:'Code: basic RAG pipeline — load PDF → chunk → embed → retrieve → answer'},
+    {id:'w13d4',day:'Thu',time:'2 hrs',text:'Learn hybrid search + reranking — theory + code'},
+    {id:'w13d5',day:'Fri',time:'2 hrs',text:'Krish Naik: RAG pipeline tutorial'},
+    {id:'w13d6',day:'Sat',time:'5 hrs',text:'Advanced RAG: multi-query retrieval, HyDE, parent-child chunking'},
+    {id:'w13d7',day:'Sun',time:'6 hrs',text:'Mini project: RAG chatbot over 5–10 PDFs with source citation',mini:true},
+  ]},
+  { id:'w14', title:'LangChain', tasks:[
+    {id:'w14d1',day:'Mon',time:'2 hrs',text:'DeepLearning.AI: LangChain for LLM App Development (full)'},
+    {id:'w14d2',day:'Tue',time:'2 hrs',text:'freeCodeCamp: LangChain crash course'},
+    {id:'w14d3',day:'Wed',time:'2 hrs',text:'Code: chains, prompt templates, output parsers'},
+    {id:'w14d4',day:'Thu',time:'2 hrs',text:'Code: conversation memory — buffer, summary, window memory'},
+    {id:'w14d5',day:'Fri',time:'2 hrs',text:'LangSmith setup: trace and debug your chains'},
+    {id:'w14d6',day:'Sat',time:'5 hrs',text:'LangChain docs: work through LCEL (LangChain Expression Language)'},
+    {id:'w14d7',day:'Sun',time:'6 hrs',text:'Mini project: LangChain document Q&A with memory + LangSmith tracing',mini:true},
+  ]},
+  { id:'w15', title:'AI Agents', tasks:[
+    {id:'w15d1',day:'Mon',time:'2 hrs',text:'DeepLearning.AI: AI Agents in LangGraph (full course)'},
+    {id:'w15d2',day:'Tue',time:'2 hrs',text:'Code: ReAct agent with web search + calculator tools'},
+    {id:'w15d3',day:'Wed',time:'2 hrs',text:'LangGraph: build a stateful multi-step agent'},
+    {id:'w15d4',day:'Thu',time:'2 hrs',text:'DeepLearning.AI: Multi AI Agent Systems with CrewAI (full)'},
+    {id:'w15d5',day:'Fri',time:'2 hrs',text:'Code: CrewAI — two agents collaborating on a task'},
+    {id:'w15d6',day:'Sat',time:'5 hrs',text:'freeCodeCamp: LangGraph full course'},
+    {id:'w15d7',day:'Sun',time:'6 hrs',text:'Mini project: research agent that searches, reads, and produces a structured report',mini:true},
+  ]},
+]},
+{ id:5, title:'Engineering & Deployment', weeks:[
+  { id:'w16', title:'Git + FastAPI + Streamlit', tasks:[
+    {id:'w16d1',day:'Mon',time:'2 hrs',text:'freeCodeCamp Git course. Set up GitHub. Push your first repo'},
+    {id:'w16d2',day:'Tue',time:'2 hrs',text:'Learn branching, PRs, .gitignore, secrets management'},
+    {id:'w16d3',day:'Wed',time:'2 hrs',text:'freeCodeCamp FastAPI course. Build a basic REST API'},
+    {id:'w16d4',day:'Thu',time:'2 hrs',text:'Wrap your RAG chatbot from Week 13 in a FastAPI backend'},
+    {id:'w16d5',day:'Fri',time:'2 hrs',text:'freeCodeCamp Streamlit course. Build a basic UI'},
+    {id:'w16d6',day:'Sat',time:'5 hrs',text:'Connect your FastAPI backend to a Streamlit frontend'},
+    {id:'w16d7',day:'Sun',time:'6 hrs',text:'Deploy full app to Streamlit Cloud (free). Share the URL',mini:true},
+  ]},
+  { id:'w17', title:'Docker + SQL', tasks:[
+    {id:'w17d1',day:'Mon',time:'2 hrs',text:'Fireship: Docker in 100 seconds + TechWorld with Nana Docker course'},
+    {id:'w17d2',day:'Tue',time:'2 hrs',text:'Write a Dockerfile for your FastAPI + LLM app'},
+    {id:'w17d3',day:'Wed',time:'2 hrs',text:'Docker Compose: run FastAPI + ChromaDB together'},
+    {id:'w17d4',day:'Thu',time:'2 hrs',text:'SQLBolt: complete all interactive lessons'},
+    {id:'w17d5',day:'Fri',time:'2 hrs',text:'freeCodeCamp SQL course — JOINs, GROUP BY, CTEs'},
+    {id:'w17d6',day:'Sat',time:'5 hrs',text:'Set up PostgreSQL. Connect it to Python with SQLAlchemy'},
+    {id:'w17d7',day:'Sun',time:'6 hrs',text:'Add PostgreSQL to your app — store chat history in DB',mini:true},
+  ]},
+  { id:'w18', title:'Cloud Deployment', tasks:[
+    {id:'w18d1',day:'Mon',time:'2 hrs',text:'AWS free tier: set up account, learn core services (EC2, S3, IAM)'},
+    {id:'w18d2',day:'Tue',time:'2 hrs',text:'freeCodeCamp AWS course — first 2 hours'},
+    {id:'w18d3',day:'Wed',time:'2 hrs',text:'Deploy your Dockerized app on an EC2 instance'},
+    {id:'w18d4',day:'Thu',time:'2 hrs',text:'Learn environment variables and secrets management on AWS'},
+    {id:'w18d5',day:'Fri',time:'2 hrs',text:'Set up AWS Bedrock — call Claude via AWS'},
+    {id:'w18d6',day:'Sat',time:'5 hrs',text:'TechWorld with Nana AWS crash course'},
+    {id:'w18d7',day:'Sun',time:'6 hrs',text:'Make deployed app production-ready: env vars, logging, error handling',mini:true},
+  ]},
+]},
+{ id:6, title:'Portfolio Projects', weeks:[
+  { id:'w19', title:'Project 1 — RAG Chatbot', tasks:[
+    {id:'w19d1',day:'Mon',time:'2 hrs',text:'Plan architecture: document loader, chunker, vector store, chat UI'},
+    {id:'w19d2',day:'Tue',time:'2 hrs',text:'Build backend: FastAPI + LangChain + ChromaDB'},
+    {id:'w19d3',day:'Wed',time:'2 hrs',text:'Build frontend: Streamlit chat UI with file upload'},
+    {id:'w19d4',day:'Thu',time:'2 hrs',text:'Add source citation and chat history features'},
+    {id:'w19d5',day:'Fri',time:'2 hrs',text:'Test with 10+ PDFs. Fix bugs. Polish UI'},
+    {id:'w19d6',day:'Sat',time:'5 hrs',text:'Dockerize and deploy to Streamlit Cloud or EC2'},
+    {id:'w19d7',day:'Sun',time:'6 hrs',text:'Write README with demo GIF. Push to GitHub. ✅ Project 1 done',mini:true},
+  ]},
+  { id:'w20', title:'Project 2 — AI Research Agent', tasks:[
+    {id:'w20d1',day:'Mon',time:'2 hrs',text:'Plan agent: web search + Python executor + DB query tools'},
+    {id:'w20d2',day:'Tue',time:'2 hrs',text:'Build LangGraph stateful agent with tool routing'},
+    {id:'w20d3',day:'Wed',time:'2 hrs',text:'Add web search tool (Tavily or SerpAPI free tier)'},
+    {id:'w20d4',day:'Thu',time:'2 hrs',text:'Add code execution + error recovery to agent'},
+    {id:'w20d5',day:'Fri',time:'2 hrs',text:'Wrap in FastAPI. Add logging with LangSmith'},
+    {id:'w20d6',day:'Sat',time:'5 hrs',text:'Deploy with Docker on EC2. Test with 10 real research queries'},
+    {id:'w20d7',day:'Sun',time:'6 hrs',text:'Write README with demo. Push to GitHub. ✅ Project 2 done',mini:true},
+  ]},
+  { id:'w21', title:'Project 3 — Full-Stack App (Build)', tasks:[
+    {id:'w21d1',day:'Mon',time:'2 hrs',text:'Choose your app idea. Plan full architecture and DB schema'},
+    {id:'w21d2',day:'Tue',time:'2 hrs',text:'Set up FastAPI backend + PostgreSQL + SQLAlchemy models'},
+    {id:'w21d3',day:'Wed',time:'2 hrs',text:'Build core LLM feature (the main AI functionality)'},
+    {id:'w21d4',day:'Thu',time:'2 hrs',text:'Build Streamlit frontend — all screens and interactions'},
+    {id:'w21d5',day:'Fri',time:'2 hrs',text:'Add user auth (simple JWT or Streamlit login)'},
+    {id:'w21d6',day:'Sat',time:'5 hrs',text:'Connect all pieces. Full integration testing'},
+    {id:'w21d7',day:'Sun',time:'6 hrs',text:'Add logging, error handling, env vars. Dockerize everything'},
+  ]},
+  { id:'w22', title:'Project 3 — Deploy + Final Polish', tasks:[
+    {id:'w22d1',day:'Mon',time:'2 hrs',text:'Deploy full app on AWS (EC2 + RDS for PostgreSQL)'},
+    {id:'w22d2',day:'Tue',time:'2 hrs',text:'Fix all deployment bugs. Test on live URL'},
+    {id:'w22d3',day:'Wed',time:'2 hrs',text:'Write detailed README: problem, solution, tech stack, setup guide'},
+    {id:'w22d4',day:'Thu',time:'2 hrs',text:'Record a 2-minute demo video of the working app'},
+    {id:'w22d5',day:'Fri',time:'2 hrs',text:'Polish all 3 GitHub repos — clean code, good commits, READMEs'},
+    {id:'w22d6',day:'Sat',time:'5 hrs',text:'Update LinkedIn with your 3 projects. Start applying to jobs'},
+    {id:'w22d7',day:'Sun',time:'6 hrs',text:'🎉 Job-ready. Celebrate. Then apply hard.',mini:true},
+  ]},
+]},
+];
+const STORAGE_KEY = 'ai_eng_tracker_v2';
+let state = {};
+
+function load() {
+  try { state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
+  catch(e) { state = {}; }
+}
+
+function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+function allTasks() {
+  const tasks = [];
+  phases.forEach(p => p.weeks.forEach(w => w.tasks.forEach(t => tasks.push(t.id))));
+  return tasks;
+}
+
+function countDone() { return allTasks().filter(id => state[id]).length; }
+function countPhase(p) {
+  const ids = []; p.weeks.forEach(w => w.tasks.forEach(t => ids.push(t.id)));
+  return { done: ids.filter(id => state[id]).length, total: ids.length };
+}
+function countWeek(w) {
+  const ids = w.tasks.map(t => t.id);
+  return { done: ids.filter(id => state[id]).length, total: ids.length };
+}
+
+function toggle(id) {
+  state[id] = !state[id];
+  // track timestamp for streak
+  if (state[id]) {
+    if (!state.__dates__) state.__dates__ = [];
+    const today = new Date().toDateString();
+    if (!state.__dates__.includes(today)) state.__dates__.push(today);
+  }
+  save();
+  renderAll();
+}
+
+function resetAll() {
+  if (!confirm('Reset ALL progress? Cannot be undone.')) return;
+  state = {};
+  save();
+  renderAll();
+}
+
+function calcStreak() {
+  const dates = (state.__dates__ || []).map(d => new Date(d).getTime()).sort((a,b) => b-a);
+  if (!dates.length) return 0;
+  let streak = 0;
+  const DAY = 86400000;
+  const today = new Date(); today.setHours(0,0,0,0);
+  let cur = today.getTime();
+  for (let d of dates) {
+    const diff = cur - d;
+    if (diff <= DAY) { streak++; cur = d - 1; }
+    else if (diff > DAY * 2) break;
+  }
+  return streak;
+}
+
+function renderSidebar() {
+  const total = allTasks().length;
+  const done = countDone();
+  const pct = total ? Math.round(done / total * 100) : 0;
+  const circumference = 2 * Math.PI * 27;
+
+  document.getElementById('ring-pct').textContent = pct + '%';
+  document.getElementById('overall-counts').textContent = done + ' / ' + total + ' tasks';
+  document.getElementById('streak-txt').textContent = '🔥 ' + calcStreak() + ' day streak';
+  const fill = document.getElementById('ring-fill');
+  fill.setAttribute('stroke-dasharray', circumference);
+  fill.setAttribute('stroke-dashoffset', circumference - (circumference * pct / 100));
+
+  const nav = document.getElementById('phase-nav');
+  nav.innerHTML = phases.map(p => {
+    const c = countPhase(p);
+    const phasePct = c.total ? Math.round(c.done / c.total * 100) : 0;
+    const col = PHASE_COLORS[p.id];
+    return `<div class="nav-phase">
+      <button class="nav-phase-btn" onclick="scrollToPhase(${p.id})">
+        <span class="nav-dot" style="background:${col.color}"></span>
+        <span class="nav-phase-title">Phase ${p.id} — ${p.title}</span>
+        <span class="nav-phase-pct">${phasePct}%</span>
+      </button>
+      <div class="nav-phase-bar">
+        <div class="nav-phase-bar-fill" style="width:${phasePct}%;background:${col.color}"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function scrollToPhase(id) {
+  const el = document.getElementById('phase-' + id);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderMain() {
+  const main = document.getElementById('main-content');
+
+  // Heat map section
+  let heatHtml = `<div class="heat-section">
+    <div class="heat-title">Activity — task completions by week</div>
+    <div class="heat-grid" id="heat-grid">`;
+
+  phases.forEach(p => {
+    p.weeks.forEach(w => {
+      const wDone = w.tasks.filter(t => state[t.id]).length;
+      const wTotal = w.tasks.length;
+      const intensity = wTotal ? wDone / wTotal : 0;
+      let bg = 'var(--s3)';
+      if (intensity > 0 && intensity < 0.5) bg = 'rgba(144,208,64,0.4)';
+      else if (intensity >= 0.5 && intensity < 1) bg = 'rgba(144,208,64,0.7)';
+      else if (intensity === 1) bg = '#b8f060';
+      heatHtml += `<div class="heat-col">
+        <div class="heat-cell" title="${w.title}: ${wDone}/${wTotal}" style="background:${bg}"></div>
+        <div class="heat-week-label">${w.id.replace('w','W')}</div>
+      </div>`;
+    });
+  });
+
+  heatHtml += `</div></div>`;
+
+  // Phase sections
+  let phasesHtml = phases.map((p, pi) => {
+    const c = countPhase(p);
+    const phasePct = c.total ? Math.round(c.done / c.total * 100) : 0;
+    const col = PHASE_COLORS[p.id];
+
+    const weeksHtml = p.weeks.map(w => {
+      const wc = countWeek(w);
+      const wPct = wc.total ? Math.round(wc.done / wc.total * 100) : 0;
+      const weekNum = w.id.replace('w', '');
+
+      const tasksHtml = w.tasks.map(t => {
+        const done = !!state[t.id];
+        return `<div class="day-row ${done ? 'done' : ''}" onclick="toggle('${t.id}')">
+          <span class="day-label">${t.day}</span>
+          <div class="checkbox"><div class="checkmark"></div></div>
+          <div class="task-content">
+            <div class="task-text">${t.text}</div>
+            <div class="task-badges">
+              <span class="time-badge">${t.time}</span>
+              ${t.mini ? '<span class="mini-badge">★ mini project</span>' : ''}
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+
+      return `<div class="week-card">
+        <div class="week-header" onclick="toggleWeek('${w.id}')">
+          <div class="week-left">
+            <span class="week-num">Week ${weekNum}</span>
+            <span class="week-title-text">${w.title}</span>
+          </div>
+          <div class="week-right">
+            <div class="week-mini-bar">
+              <div class="week-mini-fill" id="wbar-${w.id}" style="width:${wPct}%;background:${col.color}"></div>
+            </div>
+            <span class="week-pct-txt" id="wpct-${w.id}">${wPct}%</span>
+            <span class="week-chev ${wPct > 0 ? 'open' : ''}" id="wchev-${w.id}">▼</span>
+          </div>
+        </div>
+        <div class="week-body ${wPct > 0 ? 'open' : ''}" id="wbody-${w.id}">
+          ${tasksHtml}
+        </div>
+      </div>`;
+    }).join('');
+
+    const allDone = c.done === c.total && c.total > 0;
+
+    return `${pi > 0 ? '<div class="phase-divider"></div>' : ''}
+    <div class="phase-section" id="phase-${p.id}">
+      <div class="phase-header-row">
+        <span class="phase-tag" style="color:${col.color};background:${col.bg};border-color:${col.border}">
+          ${col.label}
+        </span>
+      </div>
+      <div class="phase-title-big">${p.title}</div>
+      <div class="phase-meta-row">
+        <span>${c.done} / ${c.total} tasks completed</span>
+        <span>${phasePct}%</span>
+      </div>
+      <div class="done-banner ${allDone ? 'show' : ''}">
+        ✓ Phase complete — well done!
+      </div>
+      <div class="phase-progress-bar">
+        <div class="phase-progress-fill" style="width:${phasePct}%;background:${col.color}"></div>
+      </div>
+      ${weeksHtml}
+    </div>`;
+  }).join('');
+
+  main.innerHTML = heatHtml + phasesHtml;
+}
+
+function toggleWeek(id) {
+  const body = document.getElementById('wbody-' + id);
+  const chev = document.getElementById('wchev-' + id);
+  body.classList.toggle('open');
+  chev.classList.toggle('open');
+}
+
+function renderAll() {
+  renderSidebar();
+  renderMain();
+}
+
+// Init
+load();
+renderAll();
+</script>
+</body>
+</html>
